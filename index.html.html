@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>補休假查詢系統</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;--bg2:#f5f5f4;--bg3:#ece9e3;
+  --text:#1a1a1a;--text2:#6b6b6b;--text3:#9b9b9b;
+  --border:#e0ddd7;--border2:#c8c5be;
+  --info-bg:#e8f0fd;--info-text:#1a4fa0;--info-border:#b8cff5;
+  --success-bg:#e8f5ec;--success-text:#1a6635;--success-border:#a8d8b8;
+  --danger-bg:#fdeaea;--danger-text:#a01a1a;--danger-border:#f5b8b8;
+  --warning-bg:#fdf6e8;--warning-text:#8a5a00;
+  --radius:8px;--radius-lg:12px;
+}
+body{font-family:'Noto Sans TC',sans-serif;background:var(--bg3);color:var(--text);min-height:100vh}
+
+.topbar{background:var(--bg);border-bottom:0.5px solid var(--border);padding:0 1.5rem;display:flex;align-items:center;height:56px;position:sticky;top:0;z-index:100}
+.topbar-logo{width:32px;height:32px;border-radius:var(--radius);background:var(--info-bg);display:flex;align-items:center;justify-content:center;margin-right:12px;font-size:18px}
+.topbar-text h1{font-size:16px;font-weight:600;color:var(--text);line-height:1.2}
+.topbar-text .last-updated{font-size:11px;color:var(--text3);margin-top:2px}
+
+.container{max-width:780px;margin:0 auto;padding:1.5rem 1rem}
+
+.tabs{display:flex;gap:4px;background:var(--bg);border:0.5px solid var(--border);padding:4px;border-radius:var(--radius);margin-bottom:1.25rem}
+.tab{flex:1;padding:8px 12px;font-size:14px;cursor:pointer;border:none;background:transparent;color:var(--text2);border-radius:calc(var(--radius) - 2px);transition:all .15s;font-family:'Noto Sans TC',sans-serif;font-weight:500}
+.tab.active{background:var(--bg3);color:var(--text);border:0.5px solid var(--border)}
+.tab:hover:not(.active){background:var(--bg2);color:var(--text)}
+.section{display:none}.section.active{display:block}
+
+.search-row{display:flex;gap:8px;margin-bottom:1rem}
+.search-row input,.search-row select{flex:1;padding:9px 12px;font-size:14px;border:0.5px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif}
+.search-row input:focus,.search-row select:focus{outline:none;border-color:var(--info-text);box-shadow:0 0 0 3px rgba(26,79,160,.1)}
+
+.people-list{display:flex;flex-direction:column;gap:8px}
+.person-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.person-header{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;transition:background .12s}
+.person-header:hover{background:var(--bg2)}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--info-bg);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--info-text);flex-shrink:0}
+.person-info{flex:1;min-width:0}
+.person-name{font-size:15px;font-weight:600;color:var(--text)}
+.person-hours{text-align:right;flex-shrink:0;font-size:18px;font-weight:700;color:var(--info-text)}
+.person-hours span{font-size:13px;font-weight:400;color:var(--text2)}
+.chevron{color:var(--text3);font-size:18px;transition:transform .2s;flex-shrink:0;line-height:1}
+.chevron.open{transform:rotate(180deg)}
+.person-detail{display:none;border-top:0.5px solid var(--border);background:var(--bg2)}
+
+.records-table{width:100%;font-size:13px;border-collapse:collapse}
+.records-table th{text-align:left;padding:8px 16px;color:var(--text2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em;border-bottom:0.5px solid var(--border)}
+.records-table td{padding:9px 16px;color:var(--text);border-bottom:0.5px solid var(--border)}
+.records-table tr:last-child td{border-bottom:none}
+.records-table tbody tr:hover td{background:var(--bg3)}
+.badge{display:inline-block;padding:3px 9px;border-radius:100px;font-size:12px;font-weight:600;background:var(--info-bg);color:var(--info-text);border:0.5px solid var(--info-border)}
+.badge-used{background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border)}
+
+.empty{text-align:center;padding:3rem 1rem;color:var(--text2);font-size:14px}
+
+.panel{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:1rem}
+.panel-title{font-size:15px;font-weight:600;margin-bottom:1rem;color:var(--text);display:flex;align-items:center;gap:8px}
+.panel-icon{width:28px;height:28px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:15px}
+.panel-icon.add{background:var(--success-bg)}
+.panel-icon.remove{background:var(--danger-bg)}
+.panel-icon.person{background:var(--info-bg)}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1rem}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+.form-label{font-size:12px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.form-input{padding:9px 12px;font-size:14px;border:0.5px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;transition:border-color .15s}
+.form-input:focus{outline:none;border-color:var(--info-text);box-shadow:0 0 0 3px rgba(26,79,160,.1)}
+
+.btn-row{display:flex;gap:8px;justify-content:flex-end}
+.btn{padding:9px 18px;font-size:14px;border-radius:var(--radius);cursor:pointer;font-family:'Noto Sans TC',sans-serif;font-weight:600;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--info-text);color:#fff}
+.btn-primary:hover{opacity:0.88}
+.btn-danger{background:var(--danger-text);color:#fff}
+.btn-danger:hover{opacity:0.88}
+.btn-outline{background:transparent;color:var(--text);border:0.5px solid var(--border2)}
+.btn-outline:hover{background:var(--bg2)}
+.btn-sm{padding:6px 12px;font-size:13px}
+
+.msg{padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:1rem;display:none;font-weight:500}
+.msg.success{background:var(--success-bg);color:var(--success-text);border:0.5px solid var(--success-border);display:block}
+.msg.error{background:var(--danger-bg);color:var(--danger-text);border:0.5px solid var(--danger-border);display:block}
+
+.lock-box{background:var(--warning-bg);border-radius:var(--radius);padding:12px 16px;margin-bottom:1rem;font-size:13px;color:var(--warning-text);font-weight:500;display:flex;align-items:center;gap:8px}
+.admin-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;background:var(--success-bg);border:0.5px solid var(--success-border);border-radius:var(--radius);padding:10px 14px}
+.admin-badge{font-size:13px;font-weight:600;color:var(--success-text)}
+
+/* 多選 Picker */
+.person-picker{border:0.5px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.picker-search{padding:8px 10px;border-bottom:0.5px solid var(--border);display:flex;gap:8px;align-items:center;background:var(--bg2)}
+.picker-search input{flex:1;border:none;background:transparent;font-size:13px;color:var(--text);outline:none;font-family:'Noto Sans TC',sans-serif}
+.picker-search input::placeholder{color:var(--text3)}
+.picker-actions{display:flex;gap:6px}
+.picker-list{max-height:180px;overflow-y:auto}
+.picker-item{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;transition:background .1s;font-size:14px;color:var(--text);border-bottom:0.5px solid var(--border)}
+.picker-item:last-child{border-bottom:none}
+.picker-item:hover{background:var(--bg2)}
+.picker-item.selected{background:var(--info-bg)}
+.picker-item input[type=checkbox]{width:15px;height:15px;accent-color:var(--info-text);flex-shrink:0;cursor:pointer}
+.selected-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:100px;font-size:12px;font-weight:500;background:var(--info-bg);color:var(--info-text);border:0.5px solid var(--info-border)}
+.tag button{background:none;border:none;cursor:pointer;color:var(--info-text);font-size:14px;line-height:1;padding:0}
+.sel-count{font-size:12px;color:var(--text2);margin-top:4px}
+
+@media(max-width:520px){
+  .form-grid{grid-template-columns:1fr}
+  .form-group.full{grid-column:1}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">📅</div>
+  <div class="topbar-text">
+    <h1>補休假統計</h1>
+    <div class="last-updated" id="last-updated-text">尚無更新記錄</div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('query')">🔍 查詢</button>
+    <button class="tab" onclick="switchTab('admin')">⚙️ 管理員</button>
+  </div>
+
+  <!-- 查詢頁 -->
+  <div id="tab-query" class="section active">
+    <div class="search-row">
+      <input type="text" id="search-input" placeholder="搜尋姓名…" oninput="renderList()" />
+      <select id="sort-select" onchange="renderList()">
+        <option value="name">姓名排序</option>
+        <option value="hours-desc">時數（多→少）</option>
+        <option value="hours-asc">時數（少→多）</option>
+      </select>
+    </div>
+    <div class="people-list" id="people-list"></div>
+  </div>
+
+  <!-- 管理員頁 -->
+  <div id="tab-admin" class="section">
+    <div id="admin-lock-panel">
+      <div class="lock-box">🔒 請輸入管理員密碼以進入管理模式</div>
+      <div class="panel">
+        <div class="form-grid" style="margin-bottom:0">
+          <div class="form-group">
+            <label class="form-label" for="pw-input">管理員密碼</label>
+            <input class="form-input" type="password" id="pw-input" placeholder="輸入密碼" onkeydown="if(event.key==='Enter')tryLogin()" />
+          </div>
+          <div class="form-group" style="justify-content:flex-end">
+            <label class="form-label">&nbsp;</label>
+            <button class="btn btn-primary" onclick="tryLogin()">🔓 登入</button>
+          </div>
+        </div>
+        <div id="login-msg" class="msg" style="margin-top:10px;margin-bottom:0"></div>
+      </div>
+    </div>
+
+    <div id="admin-panel" style="display:none">
+      <div class="admin-bar">
+        <div class="admin-badge">✅ 管理員模式已開啟</div>
+        <button class="btn btn-outline btn-sm" onclick="logout()">登出</button>
+      </div>
+      <div id="admin-msg" class="msg"></div>
+
+      <!-- 新增補休假（多選） -->
+      <div class="panel">
+        <div class="panel-title"><div class="panel-icon add">➕</div>新增補休假記錄</div>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label">選擇人員（可多選）</label>
+            <div class="person-picker">
+              <div class="picker-search">
+                <input type="text" id="add-picker-search" placeholder="搜尋姓名…" oninput="filterPicker()" />
+                <div class="picker-actions">
+                  <button class="btn btn-outline btn-sm" onclick="selectAll()">全選</button>
+                  <button class="btn btn-outline btn-sm" onclick="clearAll()">清除</button>
+                </div>
+              </div>
+              <div class="picker-list" id="add-picker-list"></div>
+            </div>
+            <div id="add-selected-tags" class="selected-tags"></div>
+            <div id="add-sel-count" class="sel-count"></div>
+          </div>
+          <div class="form-group"><label class="form-label">日期（民國年）</label><input class="form-input" type="text" id="add-date" placeholder="e.g. 115.05.19" /></div>
+          <div class="form-group full"><label class="form-label">事由</label><input class="form-input" type="text" id="add-reason" placeholder="填寫補休原因" /></div>
+          <div class="form-group"><label class="form-label">時數（小時）</label><input class="form-input" type="number" id="add-hours" step="0.5" min="0.5" max="8" placeholder="e.g. 2" /></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="addRecord()">✓ 新增記錄</button></div>
+      </div>
+
+      <!-- 扣除補休假 -->
+      <div class="panel">
+        <div class="panel-title"><div class="panel-icon remove">➖</div>使用／扣除補休假</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">選擇人員</label><select class="form-input" id="use-person"></select></div>
+          <div class="form-group"><label class="form-label">日期（民國年）</label><input class="form-input" type="text" id="use-date" placeholder="e.g. 115.05.19" /></div>
+          <div class="form-group full"><label class="form-label">事由</label><input class="form-input" type="text" id="use-reason" placeholder="填寫使用原因" /></div>
+          <div class="form-group"><label class="form-label">扣除時數（小時）</label><input class="form-input" type="number" id="use-hours" step="0.5" min="0.5" max="48" placeholder="e.g. 4" /></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-danger" onclick="useRecord()">↓ 扣除時數</button></div>
+      </div>
+
+      <!-- 新增人員 -->
+      <div class="panel">
+        <div class="panel-title"><div class="panel-icon person">👤</div>新增人員</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">姓名</label><input class="form-input" type="text" id="new-name" placeholder="輸入姓名" /></div>
+          <div class="form-group"><label class="form-label">職稱（選填）</label><input class="form-input" type="text" id="new-title" placeholder="輸入職稱" /></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="addPerson()">✓ 新增人員</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ADMIN_PW = 'admin1234';
+const STORAGE_KEY = 'comp_leave_114_v2';
+const UPDATED_KEY = 'comp_leave_updated_at';
+let addSelected = new Set();
+
+const INIT_DATA = [{"id":1,"title":"","name":"俞德淦","records":[{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0}]},{"id":2,"title":"","name":"余慕貞","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0},{"date":"115.04.18","reason":"機器人競賽","hours":8.0}]},{"id":3,"title":"","name":"叢培麒","records":[{"date":"114.09.19","reason":"114-1班級家長會","hours":4.0},{"date":"114.10.15","reason":"114-1家長委員會","hours":4.0},{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"114.12.18","reason":"文華國小博覽會","hours":8.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0},{"date":"115.04.18","reason":"機器人競賽","hours":8.0}]},{"id":4,"title":"","name":"林于婷","records":[{"date":"114.12.20","reason":"#01國中部說明會","hours":4.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":6.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0},{"date":"115.04.18","reason":"機器人競賽","hours":8.0}]},{"id":5,"title":"","name":"王廷瑋","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"考場服務","hours":8.0},{"date":"115.01.18","reason":"考場服務","hours":8.0},{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.04.18","reason":"機器人競賽","hours":8.0}]},{"id":6,"title":"","name":"黃裕凱","records":[{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.04.18","reason":"機器人競賽","hours":8.0}]},{"id":7,"title":"","name":"俞德沛","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0}]},{"id":8,"title":"","name":"蔡旻靜","records":[{"date":"114.09.19","reason":"114-1班級家長會","hours":4.0},{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"114.12.20","reason":"瑞豐國小博覽會(1)","hours":4.0},{"date":"115.01.01","reason":"青年國中博覽會","hours":4.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":4.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"考場服務","hours":8.0},{"date":"115.01.18","reason":"考場服務","hours":8.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0}]},{"id":9,"title":"","name":"黃玉桂","records":[{"date":"114.09.19","reason":"114-1班級家長會","hours":4.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":4.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0}]},{"id":10,"title":"","name":"許卜仁","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"114.12.13","reason":"過埤國小博覽會","hours":4.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0}]},{"id":11,"title":"","name":"洪敏嬅","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":8.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0}]},{"id":12,"title":"","name":"林綉卿","records":[{"date":"114.09.19","reason":"114-1班級家長會","hours":2.0},{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"114.12.20","reason":"#01國中部說明會","hours":4.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":4.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0}]},{"id":13,"title":"","name":"林怡秀","records":[{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":8.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0}]},{"id":14,"title":"","name":"莊朝鈞","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":1.0},{"date":"114.11.29","reason":"佛公國小博覽會","hours":4.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":4.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0}]},{"id":15,"title":"","name":"劉育英","records":[{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":8.0},{"date":"115.01.17","reason":"考場服務","hours":5.0},{"date":"115.01.18","reason":"考場服務","hours":8.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0}]},{"id":16,"title":"","name":"吳孟珍","records":[{"date":"114.09.19","reason":"114-1班級家長會","hours":4.0},{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":8.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0}]},{"id":17,"title":"","name":"莊雅萍","records":[{"date":"114.09.19","reason":"114-1班級家長會","hours":4.0},{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":8.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0}]},{"id":18,"title":"","name":"陳坤燦","records":[{"date":"114.11.15","reason":"瑞豐國小博覽會(1)","hours":4.0},{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"114.12.06","reason":"文華國小博覽會","hours":4.0},{"date":"114.12.20","reason":"瑞豐國小博覽會(2)","hours":4.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":8.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0}]},{"id":19,"title":"","name":"歐淑芳","records":[{"date":"114.12.28","reason":"社會情緒研習","hours":3.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":8.0}]},{"id":20,"title":"","name":"鄭淑芹","records":[{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":4.0}]},{"id":21,"title":"","name":"陳亭妤","records":[{"date":"114.09.19","reason":"114-1班級家長會","hours":4.0},{"date":"114.11.29","reason":"明正國小博覽會","hours":4.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":3.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0}]},{"id":22,"title":"","name":"張鳳庭","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0}]},{"id":23,"title":"","name":"林為煜","records":[{"date":"114.09.19","reason":"114-1班級家長會","hours":4.0},{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":4.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0}]},{"id":24,"title":"","name":"楊雯因","records":[{"date":"114.09.19","reason":"114-1班級家長會","hours":4.0},{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":4.0},{"date":"115.01.17","reason":"考場服務","hours":8.0},{"date":"115.01.18","reason":"考場服務","hours":8.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0}]},{"id":25,"title":"","name":"梁瑞龍","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"114.12.06","reason":"文華國小博覽會","hours":4.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":8.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0}]},{"id":26,"title":"","name":"陳子萱","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0},{"date":"115.03.20","reason":"115國中畢業生適性入學講座","hours":4.0}]},{"id":27,"title":"","name":"呂時傑","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":4.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":3.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0},{"date":"115.04.18","reason":"機器人競賽","hours":8.0}]},{"id":28,"title":"","name":"孫珠珍","records":[{"date":"115.01.17","reason":"#03國中部說明會","hours":1.0},{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0},{"date":"115.04.18","reason":"機器人競賽","hours":8.0}]},{"id":29,"title":"","name":"林詩瑀","records":[{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0},{"date":"115.04.18","reason":"機器人競賽","hours":8.0}]},{"id":30,"title":"","name":"方瓊凰","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"114.11.29","reason":"鳳陽國小博覽會","hours":4.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0}]},{"id":31,"title":"","name":"許月玲","records":[{"date":"114.09.19","reason":"114-1班級家長會","hours":4.0},{"date":"114.10.15","reason":"114-1家長委員會","hours":4.0},{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"114.11.29","reason":"明正國小博覽會","hours":4.0},{"date":"114.12.13","reason":"鳳甲國中博覽會","hours":4.0},{"date":"114.12.20","reason":"#01國中部說明會","hours":4.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":4.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0}]},{"id":32,"title":"","name":"陳姿璇","records":[{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":8.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0},{"date":"115.04.18","reason":"機器人競賽","hours":8.0}]},{"id":33,"title":"","name":"阮平英","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":4.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0}]},{"id":34,"title":"","name":"余玉芳","records":[{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0},{"date":"115.04.18","reason":"機器人競賽","hours":8.0}]},{"id":35,"title":"","name":"蔡旻燕","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":4.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0}]},{"id":36,"title":"","name":"顏啟津","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0},{"date":"115.04.18","reason":"機器人競賽","hours":8.0}]},{"id":37,"title":"","name":"陳伯瑋","records":[{"date":"114.12.13","reason":"福誠國小博覽會","hours":1.0},{"date":"115.01.03","reason":"#02國中部說明會+正義盃","hours":8.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.01.17","reason":"#03國中部說明會","hours":4.0},{"date":"115.01.31","reason":"#04國中部說明會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0},{"date":"115.03.20","reason":"115國中畢業生適性入學講座","hours":4.0},{"date":"115.04.18","reason":"機器人競賽","hours":8.0}]},{"id":38,"title":"","name":"吳宗原","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"114.12.20","reason":"#01國中部說明會","hours":4.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.03.06","reason":"114-2班級家長會","hours":4.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0},{"date":"115.03.13","reason":"114-2家長委員會","hours":4.0}]},{"id":39,"title":"","name":"張沐森","records":[{"date":"114.11.27","reason":"輔導室-特殊教育研習","hours":2.0},{"date":"114.12.20","reason":"#01國中部說明會","hours":1.0},{"date":"115.01.16","reason":"輔導室性別平等教育研習","hours":2.0},{"date":"115.03.07","reason":"#05國中部說明會+新生報到","hours":4.0}]}];
+
+let people = [];
+
+function fmt(h){ return parseFloat(h.toFixed(2)); }
+
+function fmtDatetime(iso){
+  if(!iso) return '尚無更新記錄';
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2,'0');
+  return `最後更新：${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function updateLastUpdated(iso){
+  document.getElementById('last-updated-text').textContent = fmtDatetime(iso);
+}
+
+function loadData(){
+  try{
+    const s = localStorage.getItem(STORAGE_KEY);
+    if(s){ people = JSON.parse(s); } else { people = JSON.parse(JSON.stringify(INIT_DATA)); }
+    const ts = localStorage.getItem(UPDATED_KEY);
+    updateLastUpdated(ts || null);
+  }catch(e){
+    people = JSON.parse(JSON.stringify(INIT_DATA));
+  }
+}
+
+function saveData(){
+  try{
+    const now = new Date().toISOString();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(people));
+    localStorage.setItem(UPDATED_KEY, now);
+    updateLastUpdated(now);
+  }catch(e){}
+}
+
+function recalc(){ people.forEach(p=>{ p.total=Math.round(p.records.reduce((s,r)=>s+r.hours,0)*1000)/1000; }); }
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',(i===0&&t==='query')||(i===1&&t==='admin')));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+}
+
+function getInitials(n){ return n&&n.length>=2?n.slice(0,2):n||'?'; }
+
+function renderList(){
+  recalc();
+  const q=document.getElementById('search-input').value.trim().toLowerCase();
+  const sort=document.getElementById('sort-select').value;
+  let list=people.filter(p=>!q||p.name.toLowerCase().includes(q));
+  if(sort==='hours-desc') list.sort((a,b)=>b.total-a.total);
+  else if(sort==='hours-asc') list.sort((a,b)=>a.total-b.total);
+  else list.sort((a,b)=>a.name.localeCompare(b.name,'zh-TW'));
+  const c=document.getElementById('people-list');
+  if(!list.length){ c.innerHTML='<div class="empty">🔍 找不到符合的人員</div>'; return; }
+  c.innerHTML=list.map(p=>{
+    const pos=p.records.filter(r=>r.hours>0), neg=p.records.filter(r=>r.hours<0);
+    const rows=[
+      ...pos.map(r=>`<tr><td>${r.date}</td><td>${r.reason}</td><td style="text-align:right"><span class="badge">${fmt(r.hours)} h</span></td></tr>`),
+      ...neg.map(r=>`<tr><td>${r.date}</td><td>${r.reason}（使用）</td><td style="text-align:right"><span class="badge badge-used">-${fmt(Math.abs(r.hours))} h</span></td></tr>`)
+    ].join('');
+    return `<div class="person-card">
+      <div class="person-header" onclick="toggleDetail(${p.id})">
+        <div class="avatar">${getInitials(p.name)}</div>
+        <div class="person-info"><div class="person-name">${p.name}</div></div>
+        <div class="person-hours">${fmt(p.total)} <span>小時</span></div>
+        <div class="chevron" id="chev-${p.id}">▾</div>
+      </div>
+      <div class="person-detail" id="det-${p.id}">
+        ${rows?`<table class="records-table"><thead><tr><th>日期</th><th>事由</th><th style="text-align:right">時數</th></tr></thead><tbody>${rows}</tbody></table>`:'<p style="padding:12px 16px;font-size:13px;color:#6b6b6b">尚無補休假記錄</p>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleDetail(id){
+  const d=document.getElementById('det-'+id),c=document.getElementById('chev-'+id),o=d.style.display==='block';
+  d.style.display=o?'none':'block'; c.classList.toggle('open',!o);
+}
+
+function renderPicker(){
+  const q=document.getElementById('add-picker-search').value.trim().toLowerCase();
+  document.getElementById('add-picker-list').innerHTML=people.filter(p=>!q||p.name.includes(q)).map(p=>`
+    <div class="picker-item${addSelected.has(p.id)?' selected':''}" onclick="togglePick(${p.id})">
+      <input type="checkbox" ${addSelected.has(p.id)?'checked':''} onclick="event.stopPropagation();togglePick(${p.id})" />
+      <span>${p.name}</span>
+    </div>`).join('');
+  renderTags();
+}
+function filterPicker(){ renderPicker(); }
+function togglePick(id){ if(addSelected.has(id)) addSelected.delete(id); else addSelected.add(id); renderPicker(); }
+function selectAll(){ people.forEach(p=>addSelected.add(p.id)); renderPicker(); }
+function clearAll(){ addSelected.clear(); renderPicker(); }
+function renderTags(){
+  const sel=[...addSelected].map(id=>people.find(p=>p.id===id)).filter(Boolean);
+  document.getElementById('add-selected-tags').innerHTML=sel.map(p=>`<span class="tag">${p.name}<button onclick="togglePick(${p.id})">×</button></span>`).join('');
+  document.getElementById('add-sel-count').textContent=sel.length?`已選 ${sel.length} 人`:'';
+}
+
+function fillUseSelect(){ document.getElementById('use-person').innerHTML=people.map(p=>`<option value="${p.id}">${p.name}</option>`).join(''); }
+function showMsg(id,txt,type){ const e=document.getElementById(id); e.textContent=txt; e.className='msg '+type; setTimeout(()=>{e.className='msg';},4000); }
+
+function tryLogin(){
+  if(document.getElementById('pw-input').value===ADMIN_PW){
+    document.getElementById('admin-lock-panel').style.display='none';
+    document.getElementById('admin-panel').style.display='block';
+    fillUseSelect(); renderPicker();
+  }else{ showMsg('login-msg','密碼錯誤，請重試','error'); document.getElementById('pw-input').value=''; }
+}
+
+function logout(){
+  document.getElementById('admin-lock-panel').style.display='block';
+  document.getElementById('admin-panel').style.display='none';
+  document.getElementById('pw-input').value='';
+}
+
+function addRecord(){
+  const date=document.getElementById('add-date').value.trim();
+  const reason=document.getElementById('add-reason').value.trim();
+  const hours=parseFloat(document.getElementById('add-hours').value);
+  if(!addSelected.size){showMsg('admin-msg','請至少選擇一位人員','error');return;}
+  if(!date||!reason||isNaN(hours)||hours<=0){showMsg('admin-msg','請填寫所有欄位','error');return;}
+  const targets=[...addSelected].map(id=>people.find(p=>p.id===id)).filter(Boolean);
+  targets.forEach(p=>p.records.push({date,reason,hours}));
+  recalc(); saveData(); renderList(); renderPicker();
+  showMsg('admin-msg',`已為 ${targets.map(p=>p.name).join('、')} 新增補休假記錄（${fmt(hours)} 小時）`,'success');
+  document.getElementById('add-date').value='';
+  document.getElementById('add-reason').value='';
+  document.getElementById('add-hours').value='';
+  addSelected.clear(); renderPicker();
+}
+
+function useRecord(){
+  const pid=parseInt(document.getElementById('use-person').value),date=document.getElementById('use-date').value.trim(),reason=document.getElementById('use-reason').value.trim(),hours=parseFloat(document.getElementById('use-hours').value);
+  if(!date||!reason||isNaN(hours)||hours<=0){showMsg('admin-msg','請填寫所有欄位','error');return;}
+  const p=people.find(x=>x.id===pid); if(!p)return;
+  if(hours>p.total+0.001){showMsg('admin-msg',`${p.name} 補休時數不足（剩餘 ${fmt(p.total)} 小時）`,'error');return;}
+  p.records.push({date,reason,hours:-hours}); recalc(); saveData(); renderList(); fillUseSelect();
+  showMsg('admin-msg',`已扣除 ${p.name} 的 ${fmt(hours)} 小時補休假`,'success');
+  document.getElementById('use-date').value=''; document.getElementById('use-reason').value=''; document.getElementById('use-hours').value='';
+}
+
+function addPerson(){
+  const name=document.getElementById('new-name').value.trim(),title=document.getElementById('new-title').value.trim();
+  if(!name){showMsg('admin-msg','請輸入姓名','error');return;}
+  const newId=people.length?Math.max(...people.map(p=>p.id))+1:1;
+  people.push({id:newId,title,name,records:[],total:0}); saveData(); fillUseSelect(); renderPicker(); renderList();
+  showMsg('admin-msg',`已新增人員：${name}`,'success');
+  document.getElementById('new-name').value=''; document.getElementById('new-title').value='';
+}
+
+loadData(); recalc(); renderList();
+</script>
+</body>
+</html>
